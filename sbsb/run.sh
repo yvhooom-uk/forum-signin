@@ -18,4 +18,16 @@ if [ $notify -eq 1 ]; then
   if [ $rc -eq 4 ]; then msg="烧饼暴击卡不足，今天还没签到，请补购暴击卡，补好后脚本每小时自动检查并签到"; else msg="sbsb-signin 签到失败 rc=$rc $(tail -1 /opt/sbsb-signin/signin.log)"; fi
   curl -s -m 15 "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" -d chat_id="${TG_CHAT_ID}" --data-urlencode text="$msg" > /dev/null
 fi
+# 签到成功报告（每天一次）：连续天数 + 最近连击奖励还有几天
+if [ $rc -eq 0 ]; then
+  stamp=/opt/sbsb-signin/.success-notified-$(date +%F)
+  if [ ! -f "$stamp" ] && [ -f /opt/sbsb-signin/tg.env ]; then
+    info=$(grep -E "STREAK|MILESTONE" /opt/sbsb-signin/signin.log | tail -2 | sed 's/^[^ ]* [^ ]* //')
+    if [ -n "$info" ]; then
+      set -a; . /opt/sbsb-signin/tg.env; set +a
+      curl -s -m 15 "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" -d chat_id="${TG_CHAT_ID}" --data-urlencode text="烧饼签到成功 $info" > /dev/null
+      touch "$stamp"
+    fi
+  fi
+fi
 exit $rc

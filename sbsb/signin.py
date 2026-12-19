@@ -28,6 +28,12 @@ with sync_playwright() as p:
     if "今日已签到" not in text and crit_mode == "daily" and crit == 0:
         log("WARN crit card empty, wait for restock")
         ctx.close(); sys.exit(4)
+    ms = re.findall(r"距\s*(\d+)\s*天连击\s*\+(\d+)\s*还有\s*(\d+)\s*天", text)
+    if ms:
+        log("MILESTONE " + "; ".join(f"{a}天连击+{b}还有{c}天" for a, b, c in ms))
+    streak = re.search(r"(\d+)\s*\n?\s*连续签到|连续签到第\s*(\d+)\s*天", text)
+    if streak:
+        log("STREAK " + (streak.group(1) or streak.group(2)))
     if "今日已签到" in text:
         log("OK already signed")
         ctx.close(); sys.exit(0)
