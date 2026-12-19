@@ -43,7 +43,9 @@ with sync_playwright() as p:
     reward = [l for l in lines
               if any(k in l for k in ("Critical", "暴击", "爆击", "未中奖", "中奖了", "获得"))
               and not any(k in l for k in ("概率为", "每一份", "累计", "暴击率", "爆击率", "Crit rate"))]
-    log("RESULT " + (reward[0] if reward else "今日已签到，无奖励信息"))
+    crit = re.search(r"(?:爆击率|暴击率|Crit rate)\s*([\d.]+%)", text)
+    suffix = f"（爆击率 {crit.group(1)}）" if crit else ""
+    log("RESULT " + (reward[0] if reward else "今日已签到，无奖励信息") + suffix)
     if "Checked in today" in text or "今日已签到" in text:
         log("OK checked in")
         ctx.close(); sys.exit(0)
