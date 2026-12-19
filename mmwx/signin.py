@@ -1,0 +1,51 @@
+import datetime, os, re, sys
+from playwright.sync_api import sync_playwright
+
+def log(msg):
+    print(datetime.datetime.now().strftime("%F %T"), msg, flush=True)
+
+proxy = os.environ.get("MMWX_PROXY", "")
+with sync_playwright() as p:
+    kwargs = dict(
+        executable_path="/usr/bin/chromium",
+        headless=False,
+        args=["--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"],
+        ignore_default_args=["--enable-automation"],
+        viewport={"width": 1280, "height": 800},
+        locale="zh-CN",
+    )
+    if proxy:
+        kwargs["proxy"] = {"server": proxy}
+    ctx = p.chromium.launch_persistent_context("/opt/mmwx-signin/profile", **kwargs)
+    page = ctx.pages[0] if ctx.pages else ctx.new_page()
+    page.goto("https://license.miaomiaowux.com/backpack", wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_timeout(5000)
+    if "/login" in page.url:
+        log("FAIL not logged in")
+        ctx.close(); sys.exit(2)
+    text = page.inner_text("body")
+    if "Checked in today" not in text and "今日已签到" not in text:
+        clicked = False
+        for sel in ["button:has-text('Check in')", "button:has-text('签到')", "button:has-text('Daily check-in')"]:
+            try:
+                el = page.locator(sel).first
+                if el.count() > 0 and el.is_visible():
+                    el.click(timeout=5000)
+                    clicked = True
+                    log("clicked " + sel)
+                    break
+            except Exception as e:
+                log("click fail " + sel + " " + str(e)[:100])
+        page.wait_for_timeout(5000)
+        text = page.inner_text("body")
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    keep = [l for l in lines if any(k in l for k in (
+        "Checked in today", "今日已签到", "Current odds", "Crit rate", "Critical",
+        "consecutive misses", "Auto check-in cards", "fragments",
+        "概率", "暴击", "补签卡", "碎片", "未中"))]
+    log("RESULT " + " | ".join(keep[:6]))
+    if "Checked in today" in text or "今日已签到" in text:
+        log("OK checked in")
+        ctx.close(); sys.exit(0)
+    log("FAIL not checked in")
+    ctx.close(); sys.exit(1)

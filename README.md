@@ -155,6 +155,15 @@ pkill -x chromium; pkill x11vnc; pkill websockify
 烧饼暴击卡模式 SB_CRIT_MODE（milestone 只在连签奖励时用 / daily 每天都用 / never 不用）。
 不放 config.env 就全部用默认值。
 
+## mmwx 许可证站签到（可选模块）
+
+license.miaomiaowux.com 的 Backpack & Check-in 每日签到，模块在 mmwx/，
+部署到 /opt/mmwx-signin/，方法同上（首次 VNC 手动登录）。
+注意：甲骨文等机房 IP 可能过不了登录页 Turnstile，这时在 config.env 里
+配 MMWX_PROXY + MMWX_PROXY_SSH，让浏览器走另一台机器的 SSH SOCKS 出口，
+proxy.key 放模块目录（临时密钥，用完可删出口机上的公钥）。
+签到结果（概率、暴击、奖励）通过 Telegram 报告。
+
 ## 定时签到
 
 服务器时区先设成 Asia/Shanghai（或 Asia/Singapore），然后 crontab -e 加：
