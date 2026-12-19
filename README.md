@@ -3,8 +3,9 @@
 NodeSeek + 烧饼论坛（sb.sb）每日自动签到，跑在你自己的 Linux VPS 上。
 部署好之后每天自动签，失败会发 Telegram 提醒你，不用再惦记。
 
-也可以直接把这个仓库链接发给你的 AI 助手（Muse / ChatGPT / Codex 等），
-让它照本文档部署，本文档就是为此写的。
+**人看**：照下面步骤一步步做。
+**AI 看**：把仓库链接发给你的 AI 助手（Muse / ChatGPT / Codex 等），
+让它先读 [AGENTS.md](AGENTS.md) 再照本文档部署。
 
 ## 这是什么原理
 
