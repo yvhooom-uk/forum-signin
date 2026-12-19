@@ -52,7 +52,12 @@ with sync_playwright() as p:
         ctx.close(); sys.exit(2)
     # try clicking sign-in button
     clicked = False
-    for sel in ["text=签到", "button:has-text('签到')", "a:has-text('签到')"]:
+    try:
+        btns = page.evaluate("() => Array.from(document.querySelectorAll('button,a')).map(e=>(e.innerText||'').trim()).filter(t=>t)")
+        log("buttons " + str(btns[:20]))
+    except Exception:
+        pass
+    for sel in ["text=拼手气", "button:has-text('拼手气')", "text=随机", "button:has-text('随机')", "text=签到", "button:has-text('签到')", "a:has-text('签到')"]:
         try:
             el = page.locator(sel).first
             if el.count() > 0 and el.is_visible():
