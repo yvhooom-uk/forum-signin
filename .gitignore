@@ -1,0 +1,6 @@
+profile/
+tg.env
+*.log
+*.png
+venv/
+vnc.pass
