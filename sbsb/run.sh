@@ -8,6 +8,7 @@ pkill -x chromium 2>/dev/null; sleep 2
 rc=$?
 notify=0
 if [ $rc -eq 4 ]; then
+  touch "/opt/sbsb-signin/.pending-crit-$(date +%F)"
   stamp=/opt/sbsb-signin/.crit-notified-$(date +%F)
   [ -f "$stamp" ] || { notify=1; touch "$stamp"; }
 elif [ $rc -ne 0 ]; then
@@ -20,6 +21,7 @@ if [ $notify -eq 1 ]; then
 fi
 # 签到成功报告（每天一次）：连续天数 + 最近连击奖励还有几天
 if [ $rc -eq 0 ]; then
+  rm -f "/opt/sbsb-signin/.pending-crit-$(date +%F)"
   stamp=/opt/sbsb-signin/.success-notified-$(date +%F)
   if [ ! -f "$stamp" ] && [ -f /opt/sbsb-signin/tg.env ]; then
     info=$(grep -E "STREAK|MILESTONE" /opt/sbsb-signin/signin.log | tail -2 | sed 's/^[^ ]* [^ ]* //')

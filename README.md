@@ -241,8 +241,8 @@ session 过期时日志报 FAIL session expired，重新跑 login.py。
   daily（每天签到都勾「使用暴击卡」）、never（不用）。
 - daily 模式下暴击卡为 0 时脚本不签到，发 Telegram 通知你补购（每天只通知一次），
   之后靠每小时的 cron 重试：你补好卡后一小时内自动用卡签到，当天任务结束。
-  用 daily 模式记得在 crontab 加每小时一行：`7 9-23 * * * /opt/sbsb-signin/run.sh`
-  （已签到的日子它只做只读检查就退出，不会重复签。）
+  用 daily 模式记得在 crontab 加每小时一行：`7 9-23 * * * /opt/sbsb-signin/hourly.sh`
+  （hourly.sh 只在当天因暴击卡不足没签成时才真正检查；已签到的日子直接退出，不打开浏览器。）
 
 ## 常见问题
 
