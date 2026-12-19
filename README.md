@@ -219,6 +219,8 @@ session 过期时日志报 FAIL session expired，重新跑 login.py。
 - Cloudflare 验证：headless 浏览器过不了，必须 headed + Xvfb（脚本已处理）。
 - 验证框位置固定，脚本用坐标点击；Playwright 在这个站可以用。
 - 机房 IP 被拦是 IP 问题，换机器，别折腾脚本。
+- 收益模式可选：默认拼手气随机；想固定 5 个，在 crontab 那行前面加 SIGNIN_MODE=fixed
+  （例：`1 0 * * * SIGNIN_MODE=fixed /opt/nodeseek-signin/run.sh`），三行都要加。
 
 ### 烧饼论坛
 - 人机验证是 Cap（cap-widget），能识别 Playwright 自动化，

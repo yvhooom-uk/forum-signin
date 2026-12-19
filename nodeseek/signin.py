@@ -1,4 +1,4 @@
-import datetime, sys
+import datetime, os, sys
 from playwright.sync_api import sync_playwright
 
 def log(msg):
@@ -57,7 +57,10 @@ with sync_playwright() as p:
         log("buttons " + str(btns[:20]))
     except Exception:
         pass
-    for sel in ["text=拼手气", "button:has-text('拼手气')", "text=随机", "button:has-text('随机')", "text=签到", "button:has-text('签到')", "a:has-text('签到')"]:
+    mode = os.environ.get("SIGNIN_MODE", "random")  # random=拼手气 fixed=固定5个
+    log("mode " + mode)
+    sels = (["text=拼手气", "button:has-text('拼手气')", "text=随机", "button:has-text('随机')"] if mode == "random" else []) + ["text=签到", "button:has-text('签到')", "a:has-text('签到')"]
+    for sel in sels:
         try:
             el = page.locator(sel).first
             if el.count() > 0 and el.is_visible():
@@ -68,10 +71,11 @@ with sync_playwright() as p:
         except Exception as e:
             log("click fail " + sel + " " + str(e)[:100])
     if not clicked:
+        rnd = "true" if mode == "random" else "false"
         res = page.evaluate("""async () => {
-            const r = await fetch('/api/attendance', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({random:true})});
+            const r = await fetch('/api/attendance', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({random:RND})});
             return {status: r.status, body: (await r.text()).slice(0,300)};
-        }""")
+        }""".replace("RND", rnd))
         log("api " + str(res))
     page.wait_for_timeout(4000)
     page.reload(wait_until="domcontentloaded")
