@@ -147,6 +147,13 @@ pkill -x chromium; pkill x11vnc; pkill websockify
 
 以后登录过期需要重登时，重复这五步即可，profile 目录不要删。
 
+## 配置（通用）
+
+所有可选项都在 config.env 里，改配置不用改脚本：
+把 config.example.env 复制到对应模块目录改名为 config.env，按注释修改。
+目前可配：NodeSeek 收益模式 SIGNIN_MODE（random 拼手气 / fixed 固定 5 个）。
+不放 config.env 就全部用默认值。
+
 ## 定时签到
 
 服务器时区先设成 Asia/Shanghai（或 Asia/Singapore），然后 crontab -e 加：
@@ -219,8 +226,9 @@ session 过期时日志报 FAIL session expired，重新跑 login.py。
 - Cloudflare 验证：headless 浏览器过不了，必须 headed + Xvfb（脚本已处理）。
 - 验证框位置固定，脚本用坐标点击；Playwright 在这个站可以用。
 - 机房 IP 被拦是 IP 问题，换机器，别折腾脚本。
-- 收益模式可选：默认拼手气随机；想固定 5 个，在 crontab 那行前面加 SIGNIN_MODE=fixed
-  （例：`1 0 * * * SIGNIN_MODE=fixed /opt/nodeseek-signin/run.sh`），三行都要加。
+- 收益模式可选，改配置不用改脚本：把仓库的 config.example.env 复制到
+  /opt/nodeseek-signin/config.env，SIGNIN_MODE=random 是拼手气（默认），
+  SIGNIN_MODE=fixed 是固定 5 个。
 
 ### 烧饼论坛
 - 人机验证是 Cap（cap-widget），能识别 Playwright 自动化，
