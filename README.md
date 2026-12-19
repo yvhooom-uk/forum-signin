@@ -151,7 +151,8 @@ pkill -x chromium; pkill x11vnc; pkill websockify
 
 所有可选项都在 config.env 里，改配置不用改脚本：
 把 config.example.env 复制到对应模块目录改名为 config.env，按注释修改。
-目前可配：NodeSeek 收益模式 SIGNIN_MODE（random 拼手气 / fixed 固定 5 个）。
+目前可配：NodeSeek 收益模式 SIGNIN_MODE（random 拼手气 / fixed 固定 5 个）、
+烧饼暴击卡模式 SB_CRIT_MODE（milestone 只在连签奖励时用 / daily 每天都用 / never 不用）。
 不放 config.env 就全部用默认值。
 
 ## 定时签到
@@ -236,8 +237,12 @@ session 过期时日志报 FAIL session expired，重新跑 login.py。
 - 所以烧饼走普通 Chromium + xdotool 模拟鼠标点击（sbsb/run_x.sh），
   Playwright 只用来签到前后读页面确认状态。不要改回 Playwright 点击。
 - 点击坐标是按 1280x800 窗口定的，改窗口大小要同步改坐标。
-- 暴击卡：脚本默认不勾「使用暴击卡」，只在连续签到奖励时才该用。
-  暴击卡不足时脚本会发 Telegram 提醒你去商城补。
+- 暴击卡模式 SB_CRIT_MODE（config.env 里配）：milestone（默认，只在连续签到奖励时用）、
+  daily（每天签到都勾「使用暴击卡」）、never（不用）。
+- daily 模式下暴击卡为 0 时脚本不签到，发 Telegram 通知你补购（每天只通知一次），
+  之后靠每小时的 cron 重试：你补好卡后一小时内自动用卡签到，当天任务结束。
+  用 daily 模式记得在 crontab 加每小时一行：`7 9-23 * * * /opt/sbsb-signin/run.sh`
+  （已签到的日子它只做只读检查就退出，不会重复签。）
 
 ## 常见问题
 

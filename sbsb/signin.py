@@ -1,4 +1,4 @@
-import datetime, sys
+import datetime, os, re, sys
 from playwright.sync_api import sync_playwright
 
 def log(msg):
@@ -21,6 +21,13 @@ with sync_playwright() as p:
         log("FAIL not logged in")
         ctx.close(); sys.exit(2)
     text = page.inner_text("body")
+    m = re.search(r"背包里有\s*(\d+)\s*张", text)
+    crit = int(m.group(1)) if m else -1
+    log(f"CRIT={crit}")
+    crit_mode = os.environ.get("SB_CRIT_MODE", "milestone")  # daily=每天用 milestone=连签奖励才用 never=不用
+    if "今日已签到" not in text and crit_mode == "daily" and crit == 0:
+        log("WARN crit card empty, wait for restock")
+        ctx.close(); sys.exit(4)
     if "今日已签到" in text:
         log("OK already signed")
         ctx.close(); sys.exit(0)

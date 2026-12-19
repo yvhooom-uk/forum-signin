@@ -6,9 +6,16 @@ pgrep -x Xvfb >/dev/null || (Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1
 pkill -x chromium 2>/dev/null; sleep 2
 /opt/sbsb-signin/run_x.sh
 rc=$?
-if [ $rc -ne 0 ] || tail -5 /opt/sbsb-signin/signin.log | grep -q "WARN crit"; then
+notify=0
+if [ $rc -eq 4 ]; then
+  stamp=/opt/sbsb-signin/.crit-notified-$(date +%F)
+  [ -f "$stamp" ] || { notify=1; touch "$stamp"; }
+elif [ $rc -ne 0 ]; then
+  notify=1
+fi
+if [ $notify -eq 1 ]; then
   [ -f /opt/sbsb-signin/tg.env ] && set -a && . /opt/sbsb-signin/tg.env && set +a
-  msg="sbsb-signin 签到失败 rc=$rc $(tail -1 /opt/sbsb-signin/signin.log)"
+  if [ $rc -eq 4 ]; then msg="烧饼暴击卡不足，今天还没签到，请补购暴击卡，补好后脚本每小时自动检查并签到"; else msg="sbsb-signin 签到失败 rc=$rc $(tail -1 /opt/sbsb-signin/signin.log)"; fi
   curl -s -m 15 "https://api.telegram.org/bot${TG_BOT_TOKEN}/sendMessage" -d chat_id="${TG_CHAT_ID}" --data-urlencode text="$msg" > /dev/null
 fi
 exit $rc
