@@ -39,11 +39,11 @@ with sync_playwright() as p:
         page.wait_for_timeout(5000)
         text = page.inner_text("body")
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    keep = [l for l in lines if any(k in l for k in (
-        "Checked in today", "今日已签到", "Current odds", "Crit rate", "Critical",
-        "consecutive misses", "Auto check-in cards", "fragments",
-        "概率", "暴击", "补签卡", "碎片", "未中"))]
-    log("RESULT " + " | ".join(keep[:6]))
+    # 只报今日获得：暴击/中奖/未中奖那一行，排除规则说明行
+    reward = [l for l in lines
+              if any(k in l for k in ("Critical", "暴击", "爆击", "未中奖", "中奖了", "获得"))
+              and not any(k in l for k in ("概率为", "每一份", "累计", "暴击率", "爆击率", "Crit rate"))]
+    log("RESULT " + (reward[0] if reward else "今日已签到，无奖励信息"))
     if "Checked in today" in text or "今日已签到" in text:
         log("OK checked in")
         ctx.close(); sys.exit(0)
