@@ -4,3 +4,6 @@ tg.env
 *.png
 venv/
 vnc.pass
+session*
+config.json
+__pycache__/

@@ -1,0 +1,8 @@
+{
+  "api_id": 0,
+  "api_hash": "在 my.telegram.org 申请",
+  "random_delay_seconds": 600,
+  "targets": [
+    {"chat": "@群用户名或群ID", "message": "签到"}
+  ]
+}

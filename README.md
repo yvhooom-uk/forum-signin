@@ -1,6 +1,7 @@
 # forum-signin
 
 NodeSeek + 烧饼论坛（sb.sb）每日自动签到，跑在你自己的 Linux VPS 上。
+另有可选的 Telegram 群签到（往群里自动发「签到」），不用可以不装。
 部署好之后每天自动签，失败会发 Telegram 提醒你，不用再惦记。
 
 **人看**：照下面步骤一步步做。
@@ -176,6 +177,42 @@ NodeSeek 夜里 0 点签（排名靠前），烧饼早上 8 点签，
 日志出现 OK 就成了。之后每天看 Telegram 有没有失败提醒即可，
 没消息就是签上了。
 
+## 可选：Telegram 群签到
+
+有些 TG 群每天在群里发「签到」领积分。这个模块用你的 TG 账号定时往群里发消息。
+
+**先说清风险，再决定装不装：**
+- 这是把你的 TG 账号登录态（session 文件）放在 VPS 上，session 等同账号凭证，
+  机器被入侵等于账号被盗。只建议放在你完全信任的机器上。
+- 自动化发消息违反 Telegram 服务条款，理论上有封号风险；脚本已加随机延迟降低规律性，
+  但不能保证。介意就别装，手动发也一样。
+
+装的话：
+
+```bash
+# 1. 在 my.telegram.org 登录，API development tools 里申请 api_id 和 api_hash
+mkdir -p /opt/tg-group-signin
+cp -r tg-group/* /opt/tg-group-signin/
+cd /opt/tg-group-signin
+cp config.example.json config.json
+# 编辑 config.json：填 api_id、api_hash、目标群（@用户名或群ID）、签到消息内容
+python3 -m venv venv && ./venv/bin/pip install telethon
+chmod +x run.sh
+
+# 2. 首次登录（自己运行，交互式输手机号、验证码、两步验证密码）
+./venv/bin/python login.py
+
+# 3. 手动测一次，确认群里收到消息
+./run.sh; tail -3 signin.log
+
+# 4. 定时：crontab -e 加一行（时间按群的签到规则改，脚本内还有 0-10 分钟随机延迟）
+# 5 8 * * * /opt/tg-group-signin/run.sh
+```
+
+失败提醒：把前面用的 tg.env 拷一份到 /opt/tg-group-signin/ 即可（bot 提醒，不影响账号本身）。
+session 过期时日志报 FAIL session expired，重新跑 login.py。
+
+
 ## 两个站的坑（改代码前先看）
 
 ### NodeSeek
@@ -217,6 +254,7 @@ nodeseek/   NodeSeek 签到（signin.py + run.sh）
 sbsb/       烧饼签到（signin.py 读状态 + run_x.sh 模拟点击 + run.sh 入口）
 keepalive.py / keepalive.sh   登录态保活
 tg.env.example   Telegram 提醒配置示例
+tg-group/   可选：Telegram 群签到（login.py + signin.py + run.sh）
 ```
 
 ## 说明
