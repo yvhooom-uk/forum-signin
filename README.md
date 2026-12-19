@@ -67,7 +67,12 @@ chmod 600 /opt/nodeseek-signin/tg.env /opt/sbsb-signin/tg.env
 
 ## 第一次登录（每个站做一次）
 
-在 VPS 上启动虚拟桌面和远程桌面（只监听本机，不暴露公网）：
+登录要你本人操作：VPS 上开一个远程桌面，你通过 SSH 隧道连过去，
+在 VPS 的浏览器里输账号密码。密码只进论坛网站，不经过脚本、不存文件。
+
+### 第 1 步：在 VPS 上启动远程桌面
+
+SSH 登录 VPS，执行（只监听 127.0.0.1，不暴露公网）：
 
 ```bash
 export DISPLAY=:99
@@ -77,18 +82,50 @@ x11vnc -display :99 -rfbauth /opt/vnc.pass -localhost -forever -shared &
 websockify --web=/usr/share/novnc 127.0.0.1:6080 127.0.0.1:5900 &
 ```
 
-然后打开浏览器登录 NodeSeek：
+再打开浏览器到 NodeSeek 登录页：
 
 ```bash
 chromium --no-sandbox --user-data-dir=/opt/nodeseek-signin/profile \
   --window-size=1280,800 https://www.nodeseek.com/signIn.html &
 ```
 
-你这边：用 Termius（或 ssh -L 6080:127.0.0.1:6080）把 VPS 的 6080 转发到本地，
-手机/电脑浏览器打开 http://127.0.0.1:6080/vnc.html ，输 VNC 密码，
-就能看到 VPS 上的浏览器，自己输账号密码登录（Cloudflare 验证框自己点一下）。
+### 第 2 步：把 VPS 的 6080 转发到你本地
 
-烧饼论坛同理，profile 和地址换掉：
+三选一：
+
+**Termius（手机/电脑）**：新建 Port Forwarding 规则，类型选 Local：
+- Local（本地端口）：6080
+- Intermediate / Host（中间主机）：选你的 VPS
+- Destination（目标）：127.0.0.1，端口 6080
+
+保存后点启动，保持连接不要断。
+
+**电脑终端**：
+
+```bash
+ssh -L 6080:127.0.0.1:6080 root@你的VPS地址
+```
+
+保持这个终端开着。
+
+**已经 SSH 登录 VPS 的人**：另开一个终端执行上面命令，
+不要在已登录的会话里套娃。
+
+### 第 3 步：浏览器打开远程桌面并登录
+
+手机/电脑浏览器打开：http://127.0.0.1:6080/vnc.html
+点 Connect，输入第 1 步自设的 VNC 密码，就能看到 VPS 上的浏览器窗口。
+
+- 地址栏显示 127.0.0.1「未加密」是正常的：这一段在你自己设备内部，
+  真正过网络的那段走 SSH 隧道，是加密的。
+- 在页面里输 NodeSeek 账号密码登录，Cloudflare 验证框自己点一下。
+- 手机上打字：点页面里的输入框后用 noVNC 的虚拟键盘按钮调出键盘，
+  粘贴通常不好使，密码建议手动输入。
+- 登录成功看到论坛首页即可，关掉浏览器标签页。
+
+### 第 4 步：烧饼论坛同理
+
+VPS 上换一个浏览器 profile 打开烧饼登录页，重复第 3 步：
 
 ```bash
 pkill -x chromium
@@ -99,11 +136,15 @@ chromium --no-sandbox --user-data-dir=/opt/sbsb-signin/profile \
 注意：烧饼账号如果绑了通行密钥（passkey）两步验证，远程浏览器过不了，
 先在手机上解绑通行密钥，密码登录成功后再绑回去，登录态不受影响。
 
-两个站都登录完，关掉远程桌面：
+### 第 5 步：关掉远程桌面
+
+两个站都登录完，在 VPS 上执行，并断开本地转发：
 
 ```bash
 pkill -x chromium; pkill x11vnc; pkill websockify
 ```
+
+以后登录过期需要重登时，重复这五步即可，profile 目录不要删。
 
 ## 定时签到
 

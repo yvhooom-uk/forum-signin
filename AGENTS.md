@@ -14,9 +14,15 @@
 - tg.env 用用户自己的 Telegram bot token/chat id，用户没给就跳过提醒功能并说明。
 
 ## 登录（必须用户本人操作）
-- 你负责启动 Xvfb + x11vnc + websockify + chromium（命令见 README），
-  全部只监听 127.0.0.1。
-- 用户通过 SSH 端口转发打开 noVNC，自己输账号密码登录。
+- 你负责启动 Xvfb + x11vnc + websockify + chromium（命令见 README 第一次登录第 1 步），
+  全部只监听 127.0.0.1，VNC 密码让用户自设或生成后明确告诉用户。
+- 把转发方法讲清楚让用户照做（README 第 2 步）：Termius 选 Local 转发，
+  本地 6080、中间主机选 VPS、目标 127.0.0.1:6080；或电脑执行
+  ssh -L 6080:127.0.0.1:6080 root@VPS地址 并保持终端开着。
+- 用户浏览器打开 http://127.0.0.1:6080/vnc.html 输 VNC 密码，
+  自己输论坛账号密码登录。提醒用户 127.0.0.1 显示未加密正常，过网段走 SSH 加密。
+- 两个站 profile 分开：nodeseek 用 /opt/nodeseek-signin/profile，
+  烧饼用 /opt/sbsb-signin/profile，切换前 pkill -x chromium。
 - 不要向用户索要论坛密码，不要替用户输密码。
 - 烧饼账号绑了通行密钥时，提醒用户先在手机解绑，登录后再绑回。
 - 登录完成后关闭 x11vnc 和 websockify。
