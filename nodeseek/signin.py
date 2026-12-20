@@ -1,4 +1,4 @@
-import datetime, os, sys
+import datetime, os, re, sys
 from playwright.sync_api import sync_playwright
 
 def log(msg):
@@ -23,9 +23,20 @@ def wait_cf(page, tries=24):
                 log("cf click fail " + str(e)[:80])
     return "请稍候" not in page.title()
 
+
+def log_level(page):
+    try:
+        page.goto("https://www.nodeseek.com/", wait_until="domcontentloaded", timeout=30000)
+        page.wait_for_timeout(3000)
+        m = re.search(r"等级\s*Lv\s*(\d+)", page.inner_text("body"))
+        if m: log("LEVEL " + m.group(1))
+    except Exception as e:
+        log("level fail " + str(e)[:80])
+
 with sync_playwright() as p:
     ctx = p.chromium.launch_persistent_context(
         "/opt/nodeseek-signin/profile",
+        proxy={"server": os.environ["SIGNIN_PROXY"]} if os.environ.get("SIGNIN_PROXY") else None,
         executable_path="/usr/bin/chromium",
         headless=False,
         args=["--no-sandbox","--disable-dev-shm-usage","--disable-blink-features=AutomationControlled"],
@@ -45,6 +56,7 @@ with sync_playwright() as p:
         for line in text.splitlines():
             if "今日签到获得" in line:
                 log("OK already " + line.strip())
+        log_level(page)
         ctx.close(); sys.exit(0)
     if "登录" in text and "鸡腿" not in text:
         log("FAIL not logged in")
@@ -59,7 +71,7 @@ with sync_playwright() as p:
         pass
     mode = os.environ.get("SIGNIN_MODE", "random")  # random=拼手气 fixed=固定5个
     log("mode " + mode)
-    sels = (["text=拼手气", "button:has-text('拼手气')", "text=随机", "button:has-text('随机')"] if mode == "random" else []) + ["text=签到", "button:has-text('签到')", "a:has-text('签到')"]
+    sels = (["text=试试手气", "button:has-text('试试手气')", "text=随机", "button:has-text('随机')"] if mode == "random" else []) + ["text=签到", "button:has-text('签到')", "a:has-text('签到')"]
     for sel in sels:
         try:
             el = page.locator(sel).first
@@ -85,6 +97,7 @@ with sync_playwright() as p:
         for line in text.splitlines():
             if "今日签到获得" in line:
                 log("OK " + line.strip())
+        log_level(page)
         ctx.close(); sys.exit(0)
     log("FAIL signin not confirmed")
     page.screenshot(path="/opt/nodeseek-signin/fail.png")
