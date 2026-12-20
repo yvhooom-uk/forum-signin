@@ -24,13 +24,14 @@ with sync_playwright() as p:
         log("FAIL not logged in")
         ctx.close(); sys.exit(2)
     text = page.inner_text("body")
-    if "Checked in today" not in text and "今日已签到" not in text:
+    done = any(k in text for k in ("Checked in today","今日已签到","签到成功","本次未中奖","连续未中"))
+    if not done:
         clicked = False
         for sel in ["button:has-text('Check in')", "button:has-text('签到')", "button:has-text('Daily check-in')"]:
             try:
                 el = page.locator(sel).first
                 if el.count() > 0 and el.is_visible():
-                    el.click(timeout=5000)
+                    el.click(timeout=5000, force=True)
                     clicked = True
                     log("clicked " + sel)
                     break
@@ -46,7 +47,7 @@ with sync_playwright() as p:
     crit = re.search(r"(?:爆击率|暴击率|Crit rate)\s*([\d.]+%)", text)
     suffix = f"（爆击率 {crit.group(1)}）" if crit else ""
     log("RESULT " + (reward[0] if reward else "今日已签到，无奖励信息") + suffix)
-    if "Checked in today" in text or "今日已签到" in text:
+    if any(k in text for k in ("Checked in today","今日已签到","签到成功","本次未中奖","连续未中")):
         log("OK checked in")
         ctx.close(); sys.exit(0)
     log("FAIL not checked in")
