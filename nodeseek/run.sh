@@ -3,7 +3,7 @@ export DISPLAY=:99
 # 通用配置：同目录 config.env（见仓库 config.example.env），改配置不用改脚本
 [ -f /opt/nodeseek-signin/config.env ] && set -a && . /opt/nodeseek-signin/config.env && set +a
 pgrep -x Xvfb >/dev/null || (Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 & sleep 2)
-pkill -x chromium 2>/dev/null; sleep 2
+pkill -TERM -x chromium 2>/dev/null; sleep 3
 out=$(/opt/nodeseek-signin/venv/bin/python /opt/nodeseek-signin/signin.py 2>&1)
 rc=$?
 echo "$out" >> /opt/nodeseek-signin/signin.log

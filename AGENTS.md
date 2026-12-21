@@ -22,10 +22,18 @@
 - 用户浏览器打开 http://127.0.0.1:6080/vnc.html 输 VNC 密码，
   自己输论坛账号密码登录。提醒用户 127.0.0.1 显示未加密正常，过网段走 SSH 加密。
 - 两个站 profile 分开：nodeseek 用 /opt/nodeseek-signin/profile，
-  烧饼用 /opt/sbsb-signin/profile，切换前 pkill -x chromium。
+  烧饼用 /opt/sbsb-signin/profile，切换前 pkill -TERM -x chromium 并等 3 秒正常关闭，不要强杀，强杀会丢登录态。
 - 不要向用户索要论坛密码，不要替用户输密码。
 - 烧饼账号绑了通行密钥时，提醒用户先在手机解绑，登录后再绑回。
 - 登录完成后关闭 x11vnc 和 websockify。
+
+## 保活（必须自己加，不要等用户提醒）
+- 每个部署了的模块都要进保活，包括 mmwx：keepalive.py 的 conf 里要有它，
+  keepalive.sh 里要有对应段落，crontab 里要有 17 */6 * * * /opt/keepalive.sh。
+  mmwx 登录态短，漏了保活一天就掉登录。
+- 新增任何签到模块时，同步把它的保活加上，并手动跑一次
+  /opt/keepalive.py <模块> 确认日志出现 alive。
+- 所有关浏览器都用 pkill -TERM 正常关闭并等几秒落盘，禁止强杀。
 
 ## 定时与验证
 - crontab 照 README 表格加，不要改时间（NodeSeek 0 点、烧饼 8 点是签到规则决定的）。

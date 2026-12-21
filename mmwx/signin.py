@@ -44,8 +44,12 @@ with sync_playwright() as p:
     reward = [l for l in lines
               if any(k in l for k in ("Critical", "暴击", "爆击", "未中奖", "中奖了", "获得"))
               and not any(k in l for k in ("概率为", "每一份", "累计", "暴击率", "爆击率", "Crit rate"))]
-    crit = re.search(r"(?:爆击率|暴击率|Crit rate)\s*([\d.]+%)", text)
-    suffix = f"（爆击率 {crit.group(1)}）" if crit else ""
+    prob = re.search(r"本次概率\s*([\d.]+%)", text)
+    crit = re.search(r"爆击率\s*(\d+%)（付费", text)
+    parts = []
+    if prob: parts.append(f"本次概率 {prob.group(1)}")
+    if crit: parts.append(f"爆击率 {crit.group(1)}")
+    suffix = "（" + "，".join(parts) + "）" if parts else ""
     log("RESULT " + (reward[0] if reward else "今日已签到，无奖励信息") + suffix)
     if any(k in text for k in ("Checked in today","今日已签到","签到成功","本次未中奖","连续未中")):
         log("OK checked in")
