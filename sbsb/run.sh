@@ -8,7 +8,6 @@ if [ -n "$SIGNIN_PROXY_SSH" ] && ! curl -s -m 5 --socks5-hostname 127.0.0.1:1080
   nohup su signin -c "ssh -i /opt/mmwx-signin/proxy.key -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=60 -N -D 127.0.0.1:1080 $SIGNIN_PROXY_SSH" > /tmp/socks.log 2>&1 &
   sleep 5
 fi
-pkill -TERM -x chromium 2>/dev/null; sleep 3
 /opt/sbsb-signin/run_x.sh
 rc=$?
 notify=0

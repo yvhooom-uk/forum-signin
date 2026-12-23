@@ -13,7 +13,9 @@ NodeSeek + 烧饼论坛（sb.sb）每日自动签到，跑在你自己的 Linux 
 - VPS 上装一个 Chromium 浏览器加 Xvfb 虚拟桌面，浏览器资料（profile）持久化保存，
   登录一次，cookie 一直留着。
 - 第一次登录由你自己通过远程桌面（VNC）完成，密码不经过脚本、不存任何文件。
-- 之后 cron 定时打开签到页自动点签到；每 6-8 小时随机访问一次保活登录态。
+- 之后三个页面（NodeSeek、烧饼、mmwx）各开一个常驻浏览器不关，
+每小时自动刷新一次保活登录态；cron 定时经 CDP 接入常驻页面点签到，
+不再反复开关浏览器。
 - 签到失败或登录过期，通过你自己的 Telegram bot 发消息提醒。
 
 ## 需要准备
@@ -159,9 +161,12 @@ pkill -x chromium; pkill x11vnc; pkill websockify
 
 license.miaomiaowux.com 的 Backpack & Check-in 每日签到，模块在 mmwx/，
 部署到 /opt/mmwx-signin/，方法同上（首次 VNC 手动登录）。
-注意：甲骨文等机房 IP 可能过不了登录页 Turnstile，这时在 config.env 里
-配 MMWX_PROXY + MMWX_PROXY_SSH，让浏览器走另一台机器的 SSH SOCKS 出口，
-proxy.key 放模块目录（临时密钥，用完可删出口机上的公钥）。
+注意：mmwx 登录页 Turnstile 对出口 IP 很挑，甲骨文、搬瓦工等机房 IP
+实测直接验证失败，连点都不给过；换一个干净的美国出口 IP 后不用点、
+自动 Success。部署前先拿出口 IP 试登录页，验证能自动过再用。
+在 config.env 里配 MMWX_PROXY + MMWX_PROXY_SSH，让浏览器走干净出口的
+SSH SOCKS（建议与其它模块分开端口，如 mmwx 用 1083、其它用 1080），
+proxy.key 放模块目录，出口机公钥建议加 restrict,port-forwarding 限制。
 签到结果（概率、暴击、奖励）通过 Telegram 报告。
 
 ## 定时签到
@@ -175,16 +180,16 @@ proxy.key 放模块目录（临时密钥，用完可删出口机上的公钥）�
 1 8 * * * /opt/sbsb-signin/run.sh
 11 8 * * * /opt/sbsb-signin/run.sh
 31 8 * * * /opt/sbsb-signin/run.sh
-17 */6 * * * /opt/keepalive.sh
+43 * * * * /opt/signin-refresh.sh
 ```
 
 NodeSeek 夜里 0 点签（排名靠前），烧饼早上 8 点签，
 每个时间点失败后 10 分钟、30 分钟各重试一次。
-保活每 6 小时触发、随机延迟 0-2 小时，实际间隔 6-8 小时。
-**每个装了的模块都必须进保活**，包括 mmwx（登录态短，不保活一天就掉）；
-keepalive.sh 已带 mmwx 段，装了 /opt/mmwx-signin 就会自动跑。
-关浏览器一律正常关闭（pkill -TERM 后等几秒落盘），不要强杀，
-强杀会把刚登录的登录态杀丢。
+常驻浏览器：persistent/ 下有三个 systemd 服务（ns/sb/mmwx-browser），
+页面常开不关，refresh.sh 每小时（随机延迟 0-10 分钟）刷新三个页面。
+签到脚本经 CDP（9224/9225/9223）接入常驻页面，不杀浏览器；
+脚本退出用 os._exit，避免 Playwright 清理时把常驻浏览器带关。
+旧 keepalive.* 已弃用，不要再装。
 
 ## 验证是否装好
 

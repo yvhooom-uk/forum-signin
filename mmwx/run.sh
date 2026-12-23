@@ -7,7 +7,6 @@ if [ -n "$MMWX_PROXY_SSH" ] && ! curl -s -m 5 --socks5-hostname 127.0.0.1:1080 h
   nohup su signin -c "ssh -i /opt/mmwx-signin/proxy.key -o StrictHostKeyChecking=accept-new -o ServerAliveInterval=60 -N -D 127.0.0.1:1080 $MMWX_PROXY_SSH" > /tmp/socks.log 2>&1 &
   sleep 5
 fi
-pkill -TERM -x chromium 2>/dev/null; sleep 3
 out=$(su signin -c "DISPLAY=:99 MMWX_PROXY=${MMWX_PROXY:-} /opt/mmwx-signin/venv/bin/python /opt/mmwx-signin/signin.py" 2>&1)
 rc=$?
 echo "$out" >> /opt/mmwx-signin/signin.log

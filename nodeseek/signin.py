@@ -34,22 +34,15 @@ def log_level(page):
         log("level fail " + str(e)[:80])
 
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(
-        "/opt/nodeseek-signin/profile",
-        proxy={"server": os.environ["SIGNIN_PROXY"]} if os.environ.get("SIGNIN_PROXY") else None,
-        executable_path="/usr/bin/chromium",
-        headless=False,
-        args=["--no-sandbox","--disable-dev-shm-usage","--disable-blink-features=AutomationControlled"],
-        ignore_default_args=["--enable-automation"],
-        viewport={"width":1280,"height":800},
-        locale="zh-CN",
-    )
+    # 常驻浏览器（systemd 服务）经 CDP 接入，不再每次开关浏览器
+    browser = p.chromium.connect_over_cdp("http://127.0.0.1:9224")
+    ctx = browser.contexts[0]
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     page.goto("https://www.nodeseek.com/board", wait_until="domcontentloaded", timeout=60000)
     if not wait_cf(page):
         log("FAIL cloudflare challenge timeout")
         page.screenshot(path="/opt/nodeseek-signin/fail.png")
-        ctx.close(); sys.exit(1)
+        os._exit(1)
     page.wait_for_timeout(2000)
     text = page.inner_text("body")
     if "今日签到获得" in text:
@@ -57,11 +50,11 @@ with sync_playwright() as p:
             if "今日签到获得" in line:
                 log("OK already " + line.strip())
         log_level(page)
-        ctx.close(); sys.exit(0)
+        os._exit(0)
     if "登录" in text and "鸡腿" not in text:
         log("FAIL not logged in")
         page.screenshot(path="/opt/nodeseek-signin/fail.png")
-        ctx.close(); sys.exit(2)
+        os._exit(2)
     # try clicking sign-in button
     clicked = False
     try:
@@ -98,7 +91,7 @@ with sync_playwright() as p:
             if "今日签到获得" in line:
                 log("OK " + line.strip())
         log_level(page)
-        ctx.close(); sys.exit(0)
+        os._exit(0)
     log("FAIL signin not confirmed")
     page.screenshot(path="/opt/nodeseek-signin/fail.png")
-    ctx.close(); sys.exit(3)
+    os._exit(3)

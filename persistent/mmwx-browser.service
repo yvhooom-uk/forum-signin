@@ -1,0 +1,13 @@
+[Unit]
+Description=mmwx 许可证站 persistent browser
+After=network-online.target
+[Service]
+User=signin
+Environment=DISPLAY=:99
+ExecStartPre=/bin/bash -c "pgrep -x Xvfb >/dev/null || (Xvfb :99 -screen 0 1280x800x24 > /tmp/xvfb.log 2>&1 & sleep 2)"
+# 出口代理按需改：不需要代理就删掉 --proxy-server 一段
+ExecStart=/usr/bin/chromium --no-sandbox --disable-dev-shm-usage --disable-blink-features=AutomationControlled --proxy-server=socks5://127.0.0.1:1083 --user-data-dir=/opt/mmwx-signin/profile --window-size=1280,800 --remote-debugging-address=127.0.0.1 --remote-debugging-port=9223 https://license.miaomiaowux.com/backpack
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=multi-user.target

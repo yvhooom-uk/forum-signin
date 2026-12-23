@@ -27,13 +27,14 @@
 - 烧饼账号绑了通行密钥时，提醒用户先在手机解绑，登录后再绑回。
 - 登录完成后关闭 x11vnc 和 websockify。
 
-## 保活（必须自己加，不要等用户提醒）
-- 每个部署了的模块都要进保活，包括 mmwx：keepalive.py 的 conf 里要有它，
-  keepalive.sh 里要有对应段落，crontab 里要有 17 */6 * * * /opt/keepalive.sh。
-  mmwx 登录态短，漏了保活一天就掉登录。
-- 新增任何签到模块时，同步把它的保活加上，并手动跑一次
-  /opt/keepalive.py <模块> 确认日志出现 alive。
-- 所有关浏览器都用 pkill -TERM 正常关闭并等几秒落盘，禁止强杀。
+## 常驻浏览器与保活（必须自己加，不要等用户提醒）
+- 三个页面各开一个常驻浏览器不关：persistent/ 下 systemd 服务
+  ns-browser（CDP 9224）、sb-browser（9225）、mmwx-browser（9223），
+  refresh.py/refresh.sh 每小时刷新三个页面，crontab 加 43 * * * *。
+- 签到脚本经 CDP 接入常驻页面，禁止 pkill 杀浏览器；退出用 os._exit，
+  否则 Playwright 清理会把常驻浏览器带关。
+- mmwx 出口 IP 必须干净：机房 IP 过不了 Turnstile，先实测登录页
+  能自动 Success 再部署；mmwx 出口与其它模块分开端口。
 
 ## 定时与验证
 - crontab 照 README 表格加，不要改时间（NodeSeek 0 点、烧饼 8 点是签到规则决定的）。

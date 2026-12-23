@@ -5,21 +5,15 @@ def log(msg):
     print(datetime.datetime.now().strftime("%F %T"), msg, flush=True)
 
 with sync_playwright() as p:
-    ctx = p.chromium.launch_persistent_context(
-        "/opt/sbsb-signin/profile",
-        executable_path="/usr/bin/chromium",
-        headless=False,
-        args=["--no-sandbox","--disable-dev-shm-usage","--disable-blink-features=AutomationControlled"],
-        ignore_default_args=["--enable-automation"],
-        viewport={"width":1280,"height":800},
-        locale="zh-CN",
-    )
+    # 常驻浏览器（systemd 服务）经 CDP 接入，不再每次开关浏览器
+    browser = p.chromium.connect_over_cdp("http://127.0.0.1:9225")
+    ctx = browser.contexts[0]
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     page.goto("https://sb.sb/checkin/", wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(4000)
     if "/login" in page.url:
         log("FAIL not logged in")
-        ctx.close(); sys.exit(2)
+        os._exit(2)
     text = page.inner_text("body")
     m = re.search(r"背包里有\s*(\d+)\s*张", text)
     crit = int(m.group(1)) if m else -1
@@ -27,7 +21,7 @@ with sync_playwright() as p:
     crit_mode = os.environ.get("SB_CRIT_MODE", "milestone")  # daily=每天用 milestone=连签奖励才用 never=不用
     if "今日已签到" not in text and crit_mode == "daily" and crit == 0:
         log("WARN crit card empty, wait for restock")
-        ctx.close(); sys.exit(4)
+        os._exit(4)
     ms = re.findall(r"距\s*(\d+)\s*天连击\s*\+(\d+)\s*还有\s*(\d+)\s*天", text)
     if ms:
         log("MILESTONE " + "; ".join(f"{a}天连击+{b}还有{c}天" for a, b, c in ms))
@@ -36,7 +30,7 @@ with sync_playwright() as p:
         log("STREAK " + (streak.group(1) or streak.group(2)))
     if "今日已签到" in text:
         log("OK already signed")
-        ctx.close(); sys.exit(0)
+        os._exit(0)
     clicked = False
     for sel in ["button:has-text('立即签到')", "button:has-text('签到')", "a:has-text('立即签到')", "text=立即签到"]:
         try:
@@ -133,7 +127,7 @@ with sync_playwright() as p:
         log("WARN crit card low")
     if "今日已签到" in text:
         log("OK signed")
-        ctx.close(); sys.exit(0)
+        os._exit(0)
     log("FAIL not confirmed clicked=" + str(clicked))
     page.screenshot(path="/opt/sbsb-signin/fail.png")
-    ctx.close(); sys.exit(3)
+    os._exit(3)

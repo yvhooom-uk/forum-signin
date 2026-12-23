@@ -6,23 +6,15 @@ def log(msg):
 
 proxy = os.environ.get("MMWX_PROXY", "")
 with sync_playwright() as p:
-    kwargs = dict(
-        executable_path="/usr/bin/chromium",
-        headless=False,
-        args=["--disable-dev-shm-usage", "--disable-blink-features=AutomationControlled"],
-        ignore_default_args=["--enable-automation"],
-        viewport={"width": 1280, "height": 800},
-        locale="zh-CN",
-    )
-    if proxy:
-        kwargs["proxy"] = {"server": proxy}
-    ctx = p.chromium.launch_persistent_context("/opt/mmwx-signin/profile", **kwargs)
+    # 常驻浏览器（systemd 服务）经 CDP 接入，不再每次开关浏览器
+    browser = p.chromium.connect_over_cdp("http://127.0.0.1:9223")
+    ctx = browser.contexts[0]
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     page.goto("https://license.miaomiaowux.com/backpack", wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(5000)
     if "/login" in page.url:
         log("FAIL not logged in")
-        ctx.close(); sys.exit(2)
+        os._exit(2)
     text = page.inner_text("body")
     done = any(k in text for k in ("Checked in today","今日已签到","签到成功","本次未中奖","连续未中"))
     if not done:
@@ -53,6 +45,6 @@ with sync_playwright() as p:
     log("RESULT " + (reward[0] if reward else "今日已签到，无奖励信息") + suffix)
     if any(k in text for k in ("Checked in today","今日已签到","签到成功","本次未中奖","连续未中")):
         log("OK checked in")
-        ctx.close(); sys.exit(0)
+        os._exit(0)
     log("FAIL not checked in")
-    ctx.close(); sys.exit(1)
+    os._exit(1)
